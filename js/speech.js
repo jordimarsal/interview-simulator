@@ -176,7 +176,10 @@
     const engine = opts.engine || (sel && sel.value) || cfg.ttsEngine || "browser";
     const inp = document.getElementById ? document.getElementById("cfg-piper") : null;
     const piperUrl = (inp && inp.value && inp.value.trim()) || cfg.piperUrl;
+    const vinp = document.getElementById ? document.getElementById("cfg-vs") : null;
+    const vsUrl = (vinp && vinp.value && vinp.value.trim()) || cfg.vsUrl;
     if (engine === "piper" && piperUrl) return piperTts(text, { piperUrl: piperUrl });
+    if (engine === "voicestudio" && vsUrl) return vsTts(text, { vsUrl: vsUrl });
     return browserTts(text, opts);
   }
 
@@ -192,6 +195,22 @@
       return res.blob();
     }).then(playBlob).catch(function (e) {
       reportError("err_tts_piper", e && e.message);
+      return browserTts(text, {});   // graceful fallback: never leave the turn silent
+    });
+  }
+
+  /* VoiceStudio (natural/cloned voice): POST {text,lang} → audio/ogg|wav */
+  function vsTts(text, cfg) {
+    if (_currentAudio) { try { _currentAudio.pause(); } catch (e) {} }
+    return fetch(cfg.vsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text, lang: currentLocale() })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.blob();
+    }).then(playBlob).catch(function (e) {
+      reportError("err_tts_voicestudio", e && e.message);
       return browserTts(text, {});   // graceful fallback: never leave the turn silent
     });
   }

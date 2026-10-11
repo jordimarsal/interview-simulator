@@ -555,11 +555,20 @@
       : T("topics_hint");
   }
 
-  /* Piper ignores the browser-voice dropdown: hide it while active. */
+  /* Piper y VoiceStudio ignoran el browser-voice dropdown; cada endpoint
+     se muestra solo con su motor activo. */
   function syncTtsEngineUi() {
-    const piper = $("cfg-tts-engine").value === "piper";
+    const engine = $("cfg-tts-engine").value;
+    const piper = engine === "piper";
+    const vs = engine === "voicestudio";
     document.querySelectorAll(".browser-voice-only").forEach(function (el) {
-      el.classList.toggle("hidden", piper);
+      el.classList.toggle("hidden", piper || vs);
+    });
+    document.querySelectorAll(".vs-only").forEach(function (el) {
+      el.classList.toggle("hidden", !vs);
+    });
+    document.querySelectorAll(".piper-only").forEach(function (el) {
+      el.classList.toggle("hidden", !piper);
     });
   }
 
@@ -591,6 +600,7 @@
           micId: (msel && msel.value) ? msel.value : "",
           ttsEngine: $("cfg-tts-engine").value,
           piperUrl: $("cfg-piper").value.trim(),
+          vsUrl: $("cfg-vs").value.trim(),
           tts: (vsel && vsel.value) ? vsel.value : "",
           offerId: ($("cfg-offer") && $("cfg-offer").value) || "",
           stageId: ($("cfg-stage") && $("cfg-stage").value) || "",

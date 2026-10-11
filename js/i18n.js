@@ -252,9 +252,17 @@
       es: "Piper es una red neuronal local: arráncalo con bash scripts/run-piper.sh (puerto 8082). La voz del navegador usa las voces del sistema.",
       en: "Piper is a local neural network: start it with bash scripts/run-piper.sh (port 8082). The browser voice uses system voices."
     },
+    s_tts_vs_hint: {
+      es: "VoiceStudio da una voz natural o clonada: arráncalo con bash scripts/run-voicestudio.sh (puerto 8083). Requiere tener la app VoiceStudio instalada.",
+      en: "VoiceStudio gives a natural or cloned voice: start it with bash scripts/run-voicestudio.sh (port 8083). Requires the VoiceStudio app installed."
+    },
     err_tts_piper: {
       es: "No se pudo usar Piper; uso la voz del navegador.",
       en: "Couldn't reach Piper; using the browser voice."
+    },
+    err_tts_voicestudio: {
+      es: "No se pudo usar VoiceStudio; uso la voz del navegador.",
+      en: "Couldn't reach VoiceStudio; using the browser voice."
     },
 
     err_no_mic: {

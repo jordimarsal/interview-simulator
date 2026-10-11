@@ -13,8 +13,9 @@
   const DEFAULTS = {
     stt: "browser",          // 'browser' (offline) | 'whisper' (local/cloud server)
     tts: "",                 // voiceURI; empty => browser picks
-    ttsEngine: "browser",    // 'browser' | 'piper' (local neural server)
+    ttsEngine: "browser",    // 'browser' | 'piper' | 'voicestudio' (local natural voice)
     piperUrl: "http://localhost:8082/tts",
+    vsUrl: "http://localhost:8083/tts",
     micId: "",               // deviceId for Whisper recording; empty => system default
     agent: "builtin",        // 'builtin' | 'remote'
     whisperUrl: "http://localhost:8081/inference",

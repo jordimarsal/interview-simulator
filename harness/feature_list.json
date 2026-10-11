@@ -22,6 +22,20 @@
         "sets for the 5 active offers generated in ../../apply/sets/ and bundled to js/offer-sets.js by scripts/build-offer-sets.py; invalid sets are rejected visibly, never silently."
       ],
       "status": "done"
+    },
+    {
+      "id": 2,
+      "name": "voicestudio_tts",
+      "title": "Natural TTS via VoiceStudio (third interviewer-voice provider)",
+      "description": "Third TTS provider for local mode: VoiceStudio (local OmniVoice backend, CORS proxy on :8083) with the designed 'Corporate' EN interviewer voice. Piper and browser voice stay as defaults and fallbacks; graceful degradation when the VoiceStudio backend is down.",
+      "acceptance": [
+        "CORS TTS proxy on :8083 (stdlib only): POST /tts {text,lang} -> audio bytes; GET /health reports backend reachability.",
+        "scripts/run-voicestudio.sh starts the VoiceStudio app (if down), waits for its backend and serves the proxy foreground; idempotent like the other launchers.",
+        "UI: third engine option 'Natural (VoiceStudio)' with its endpoint field; selecting it hides the browser-voice dropdown; per-run fallback to browser voice on failure (never silent).",
+        "Bilingual i18n for all new copy; file:// still works with zero servers.",
+        "No changes to Piper/browser providers' behavior; weights of the demo mode unchanged."
+      ],
+      "status": "in_progress"
     }
   ]
 }

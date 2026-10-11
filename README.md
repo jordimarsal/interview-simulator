@@ -76,12 +76,16 @@ bash scripts/run-whisper.sh
 
 # Voz neuronal (Piper) — opcional, puerto 8082
 bash scripts/run-piper.sh
+
+# Voz natural/clonada (VoiceStudio) — opcional, puerto 8083
+bash scripts/run-voicestudio.sh
 ```
 
 Los tres lanzadores son **idempotentes**: si el servidor ya está corriendo, lo detectan y simplemente siguen su log (`Ctrl+C` para salir del log sin parar el servidor). La app ya viene apuntando a los puertos por defecto:
 - Endpoint Whisper: `http://localhost:8081/inference`  (POST multipart `file` → `{"text":"…"}`)
 - Agente LLM: `http://localhost:8080/v1/chat/completions`
 - Piper TTS: `http://localhost:8082/tts`
+- VoiceStudio TTS (voz natural/clonada): `http://localhost:8083/tts`  (requiere la app VoiceStudio; perfil de entrevistador "Corporate")
 
 Activa **Whisper** en ⚙️ → «Motor de transcripción» y el **Agente entrevistador** en «Local». Para la voz neuronal, elige **Piper** en «Voz del entrevistador». Desde ⚙️ puedes **probar el micro** (graba 3 s, te dice el nivel y qué entiende Whisper) y **probar la voz**. Las tarjetas de estado detectan los servidores solas y ofrecen un botón «Copiar comando» con la ruta real de cada lanzador.
 
@@ -131,6 +135,8 @@ interview-simulator/
 │     · run-agent.sh   lanzador del LLM        → :8080
 │     · run-whisper.sh lanzador de Whisper     → :8081
 │     · run-piper.sh   lanzador de Piper TTS   → :8082
+│     · run-voicestudio.sh lanzador de VoiceStudio (voz natural) → :8083
+│     · voicestudio/server.py  proxy TTS de VoiceStudio (solo librería estándar)
 │     · common.sh      entorno compartido (VERBATIM_AI_DIR, helpers)
 │     · piper/server.py  servidor TTS de Piper (solo librería estándar)
 └── README.md

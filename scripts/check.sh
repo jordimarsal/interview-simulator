@@ -12,6 +12,9 @@ done
 for f in scripts/*.sh; do
   bash -n "$f" || fail=1
 done
+for f in scripts/voicestudio/*.py; do
+  python3 -m py_compile "$f" || fail=1
+done
 
 SETS_DIR="../../apply/sets"
 if [ -d "$SETS_DIR" ]; then
