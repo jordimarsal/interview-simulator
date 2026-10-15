@@ -1,6 +1,6 @@
 # Harness — interview-simulator
 
-Installed with [harness-standard](https://github.com/jordimarsal/harness-standard) (`opencode`, `v0.7.1`).
+Installed with [harness](https://github.com/jordimarsal/harness) (`opencode`, `v0.7.1`).
 
 - **Stack detected:** node
 - **Architecture:** generic template
