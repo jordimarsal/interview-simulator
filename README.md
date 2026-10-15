@@ -1,6 +1,6 @@
 # VERBATIM · Voice Interview Simulator
 
-[![built with harness-standard](https://raw.githubusercontent.com/jordimarsal/harness-standard/main/assets/badge.svg)](https://github.com/jordimarsal/harness-standard)
+[![built with harness](https://raw.githubusercontent.com/jordimarsal/harness/main/assets/badge.svg)](https://github.com/jordimarsal/harness)
 [![Quality Gate](docs/images/badge-quality-gate.svg)](https://jordimarsal.github.io/interview-simulator/)
 [![Code Smells](docs/images/badge-code-smells.svg)](https://jordimarsal.github.io/interview-simulator/)
 
