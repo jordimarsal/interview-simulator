@@ -351,7 +351,12 @@
     loading.textContent = T("review_loading");
     box.appendChild(loading);
     host.parentNode.insertBefore(box, host.nextSibling);
-    window.Agent.reviewAnswer(question, answerText).then(function (r) {
+    /* interviewer_breadth R6: pass the capture engine so the remote reviewer
+       knows the text may be an ASR transcript. cfg.stt is the SELECTED engine
+       ("browser" | "whisper"): in the rare manual-editor fallback the note is
+       applied unnecessarily — hedged wording, accepted in the design. */
+    const sttEngine = (window.Config && window.Config.get) ? window.Config.get().stt : "";
+    window.Agent.reviewAnswer(question, answerText, sttEngine).then(function (r) {
       if (!li.isConnected) return; // card removed by re-record: drop silently
       renderReview(box, r);
     }).catch(function () {

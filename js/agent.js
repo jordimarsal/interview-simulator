@@ -20,6 +20,20 @@
     es: "Eres un entrevistador técnico senior, amable pero exigente, que entrevista a un candidato a desarrollador backend. Habla SIEMPRE en castellano. En cada turno envías EXACTAMENTE UNA pregunta, natural y concreta, relacionada con el perfil o la respuesta anterior. No resumas, no preguntes dos veces, no uses comillas ni listas. Solo devuelve el texto de la pregunta.",
     en: "You are a senior, friendly but rigorous technical interviewer interviewing a candidate for a back-end developer role. ALWAYS speak in English. On each turn you return EXACTLY ONE question — natural and specific, tied to the profile or to the previous answer. Do not summarize, do not ask two things at once, do not use quotes or lists. Return only the text of the question."
   };
+
+  /* interviewer_breadth R1/R2 — positional drill budget: "tied to the previous
+     answer" invites endless follow-ups, and with a single permitted theme the
+     session collapses into one thread. Turns 3, 6, 9... carry a switch
+     instruction; the turns in between keep today's probing behavior.
+     Turn number derives from history (agent turns so far + 1) — stateless. */
+  const THREAD_SWITCH = {
+    es: "\n\nPresupuesto de sondeo agotado: NO hagas otra pregunta de seguimiento sobre el último hilo. Ciérralo y abre un tema NUEVO de los temas permitidos, cubriendo un aspecto no presente en tus dos preguntas anteriores.",
+    en: "\n\nFollow-up budget spent: do NOT ask another question on the last thread. Close it and open a NEW topic from the permitted list, covering an aspect not present in your previous two questions."
+  };
+  function turnNumber(history) {
+    return (history || []).filter(function (h) { return h && h.role === "agent"; }).length + 1;
+  }
+
   const EVAL_SYSTEM = {
     es: "Eres un reclutador técnico que valora respuestas de entrevista. Devuelve ÚNICAMENTE un objeto JSON válido (sin código, sin markdown) con este esquema: {\"score\": <número entero 0-100>, \"strengths\": [<string>, ...], \"improvements\": [<string>, ...], \"summary\": <frase corta>}. Valora coherencia, profundidad técnica, ejemplos concretos y comunicación. Sé justo pero honesto.",
     en: "You are a technical recruiter scoring an interview answer. Return ONLY valid JSON (no code fences, no prose) with this schema: {\"score\": <integer 0-100>, \"strengths\": [<string>, ...], \"improvements\": [<string>, ...], \"summary\": <short sentence>}. Reward coherence, technical depth, concrete examples and clear communication. Be fair but honest."
@@ -117,13 +131,20 @@
       offerContext = "\n\n" + window.Offers.contextForPrompt(lang);
     }
 
-    const prompt = sys + "\n\nTEMAS PERMITIDOS (alterna entre temas técnicos y no técnicos, sin repetirlos): " +
+    let prompt = sys + "\n\nTEMAS PERMITIDOS (alterna entre temas técnicos y no técnicos, sin repetirlos): " +
       (window.Questions.topicLabels(lang).join(", ") || "libre") +
       offerContext +
       folderContext +
       "\n\nConversación previa:\n" + conv.map(function (c) {
         return (c.role === "assistant" ? "Entrevistador: " : "Candidato: ") + c.content;
       }).join("\n") || "(sin preguntas previas)";
+    /* R1/R2 — switch instruction only on budget turns; STAR sessions never
+       reach this function (their follow-ups are the feature) but the guard
+       stays as defense-in-depth against dispatch refactors. */
+    if (turnNumber(history) % 3 === 0 &&
+        !(window.Offers && window.Offers.isStar && window.Offers.isStar())) {
+      prompt += THREAD_SWITCH[lang] || THREAD_SWITCH.es;
+    }
     const out = await chat({ messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], max_tokens: 120, temperature: 0.9 });
     const clean = strip(out);
     if (!clean) throw new Error("empty question from LLM"); // poseQuestion shows its fallback copy
@@ -170,11 +191,20 @@
     parsed.builtin = false;
     return parsed;
   }
-  async function reviewRemote(question, answer, lang) {
+  /* interviewer_breadth R6 — the reviewer grades the TRANSCRIPT, so Whisper
+     mishearings ("flock" for "flag", "in-depth efficiency" for "idempotency")
+     would be billed to the candidate. When the text came from a speech-to-text
+     engine, add a hedged note; typed/manual text stays judged as-is. */
+  const ASR_NOTE = " IMPORTANT: the answer text may be an automatic speech-to-text transcription. If a suspicious word or phrase is a phonetically plausible mishearing of a technical term (e.g. 'flock' for 'flag', 'in-depth efficiency' for 'idempotency'), do NOT flag it as a vocabulary error — grade the underlying meaning. Real grammar/vocabulary faults that survive transcription still count.";
+  function reviewSystem(lang, sttEngine) {
     const sys = REVIEW_SYSTEM[lang] || REVIEW_SYSTEM.es;
+    return (sttEngine === "whisper" || sttEngine === "browser") ? sys + ASR_NOTE : sys;
+  }
+
+  async function reviewRemote(question, answer, lang, sttEngine) {
     const raw = await chat({
       messages: [
-        { role: "system", content: sys },
+        { role: "system", content: reviewSystem(lang, sttEngine) },
         { role: "user", content: "Pregunta: " + question + "\nRespuesta del candidato: " + answer }
       ],
       response_format: { type: "json_object" }, max_tokens: 400, temperature: 0.3
@@ -322,12 +352,12 @@
     /* Interviewer's assistant notes for one answer: tagged error bullets +
        good points. Remote asks the LLM; builtin/heuristic fallback keeps the
        demo useful offline and is also the degradation path when remote fails. */
-    reviewAnswer: async function (question, answer) {
+    reviewAnswer: async function (question, answer, sttEngine) {
       const text = String(answer || "").trim();
       if (!text) return null;
       const lang = window.I18N ? window.I18N.getLocale() : "es";
       if (this.mode === "remote") {
-        try { return await reviewRemote(question, text, lang); } catch (e) {}
+        try { return await reviewRemote(question, text, lang, sttEngine); } catch (e) {}
       }
       return reviewBuiltin(text);
     },

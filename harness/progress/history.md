@@ -58,3 +58,39 @@ Entry shape — the `retro:` line is the per-feature efficiency record
   template render byte-for-byte.
 - Result: two consecutive --update runs created zero backups; block content
   and hybrid workflow preserved.
+
+---
+
+## Sessió 2026-10-16 (tarda) — interviewer_breadth: done (2 batches, mateixa sessió hybrid)
+
+**Context**: pila local de l'entrevista operativa (`~/ia/run-interview.sh` wrapper →
+`scripts/run-interview.sh`; qwen36-35b-distill amb `--reasoning-budget 0`,
+whisper :8081, piper :8082). `run-agent.sh` del repo actualitzat (model per defecte
+qwen36 + `--jinja --reasoning-budget 0 -c 32768` + `AGENT_EXTRA_FLAGS`); README
+de llançadors al dia. Tancament administratiu: `voicestudio_tts` → `done`
+(estava `in_progress` antiquat; log en viu del 10-10 documentat, dir de logs buit — notat).
+
+**Feature interviewer_breadth (R1–R8, 6 tasques, 2 batches)** — origen: transcript
+real amb oferta yaba activa on l'entrevistador remot va encadenar 5 preguntes sobre
+el mateix micro-fil (idempotència→dedup→hashing).
+- R1–R3 drill budget posicional: torns 3/6/9 porten `THREAD_SWITCH` (es/en);
+  STAR exempt (guard + dispatch estructural). `turnNumber(history)` sense estat.
+- R4–R5 `syncPool()`: labels = stage actual (o empresa) → resta de stages → gaps,
+  dedup; només prompt remot (pool literal builtin intacte). Sense oferta: idèntic.
+- R6–R7 review ASR-aware: `reviewSystem(lang, sttEngine)` + `ASR_NOTE` quan
+  stt ∈ {whisper, browser}; esquema i enum `cat` intactes; fallback builtin igual.
+- R8 zero regressions: questions.js no tocat.
+- Verificació: Gate 3 nou (`node tests/breadth_test.js`, 30 assercions de
+  prompt/esquema amb stubs window/fetch) + pont de traçabilitat
+  `tests/test_breadth.py` (el validador del harness resol identificadors Python;
+  cada `test_r<n>` reexecuta el JS). `check-traceability.py` 8/8 PASS
+  (specs/interviewer_breadth/review.md). Sonda en viu qwen36: amb instrucció 3/3
+  canvis de tema vs 3/3 follow-ups sense.
+- **Gates**: Spec Gate aprovat ("ok"), Completion Gate aprovat ("aprovat") — registre
+  a specs/interviewer_breadth/review.md. Logs: logs/interviewer_breadth/batch-{1,2}.log.
+- **Esmenes de disseny documentades** (impl_interviewer_breadth.md): instrucció
+  bilingüe (com Q_SYSTEM, no només wrapper castellà); nota ASR via setting `stt`
+  (límit: fallback editor manual la pateix innecessàriament — hedged, acceptat).
+- **Lliçó de harness**: check-traceability.py (protocol v1.1) exigeix línia
+  `feature: <nom>` als impl_*.md i identificadors de test Python — per a repos JS,
+  pont py que reexecuta el gate JS. Candidat a millora upstream del tool.

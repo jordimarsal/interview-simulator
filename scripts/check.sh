@@ -16,6 +16,9 @@ for f in scripts/voicestudio/*.py; do
   python3 -m py_compile "$f" || fail=1
 done
 
+# Gate 3: interviewer_breadth module harness (prompt-level R1–R4/R7).
+node tests/breadth_test.js || fail=1
+
 SETS_DIR="../../apply/sets"
 if [ -d "$SETS_DIR" ]; then
   for f in "$SETS_DIR"/*.json; do

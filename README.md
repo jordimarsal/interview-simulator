@@ -61,11 +61,21 @@ El instalador es **idempotente** (puedes re-ejecutarlo) y descarga/compila todo 
 
 1. Clona y compila **llama.cpp** → `llama-server` (con CUDA si detecta GPU NVIDIA; si no, CPU)
 2. Clona y compila **whisper.cpp** → `whisper-server` (CPU, así no compite por la VRAM con el LLM)
-3. Descarga el modelo del agente **Qwen3-VL-8B-Instruct-1M-Q6_K.gguf** (~6,8 GB, Hugging Face)
+3. Descarga el modelo del agente **qwen36-35b-distill-mxfp4_moe.gguf** (~19 GB, Hugging Face; también valen otros GGUF: apunta `AGENT_MODEL` a tu fichero)
 4. Descarga el modelo de transcripción **ggml-small.bin** (~0,5 GB, whisper.cpp)
 5. Descarga el binario de **Piper TTS** y dos voces: `daniela-high` (es) y `lessac-medium` (en)
 
 #### Arrancar los servidores
+
+**De una tacada** (recomendado): arranca lo que falte, espera a que los tres respondan y te dice cómo pararlos:
+
+```bash
+bash scripts/run-interview.sh           # start (idempotente)
+bash scripts/run-interview.sh --status  # comprobar
+bash scripts/run-interview.sh --stop    # parar los tres
+```
+
+**Manual**, servicio a servicio:
 
 ```bash
 # LLM (entrevistador) — puerto 8080
@@ -97,14 +107,16 @@ Todo es overridable, por si ya tienes tus propios binarios/modelos:
 |---|---|---|
 | `VERBATIM_AI_DIR` | `~/.local/share/verbatim` | Directorio base de binarios, modelos, voces y logs |
 | `LLAMA_SERVER_BIN` | `$VERBATIM_AI_DIR/llama.cpp/build/bin/llama-server` | Binario de llama-server |
-| `AGENT_MODEL` | `$VERBATIM_AI_DIR/models/Qwen3-VL-8B-Instruct-1M-Q6_K.gguf` | Modelo del entrevistador (cualquier GGUF instruct) |
+| `AGENT_MODEL` | `$VERBATIM_AI_DIR/models/qwen36-35b-distill-mxfp4_moe.gguf` | Modelo del entrevistador (cualquier GGUF instruct) |
 | `AGENT_PORT` | `8080` | Puerto del agente |
+| `AGENT_CTX` | `32768` | Contexto del agente (el prompt lleva CV + dossier de oferta: 4k se queda corto) |
+| `AGENT_EXTRA_FLAGS` | *(vacío)* | Flags extra para llama-server, separados por espacios (p. ej. `--spec-type draft-mtp` en GGUF con bloques MTP nativos) |
 | `WHISPER_SERVER_BIN` | `$VERBATIM_AI_DIR/whisper.cpp/build/bin/whisper-server` | Binario de whisper-server |
 | `WHISPER_MODEL` | `$VERBATIM_AI_DIR/models/ggml-small.bin` | Modelo whisper.cpp (también valen `small`, `base`… según VRAM/CPU) |
 | `WHISPER_PORT` | `8081` | Puerto de Whisper |
 | `PIPER_BIN` / `PIPER_VOICES_DIR` / `PIPER_PORT` | bajo `VERBATIM_AI_DIR` / `8082` | Instalación de Piper |
 
-> Modelo recomendado para el agente: `Qwen3-VL-8B-Instruct-1M-Q6_K.gguf` (instruct-tuned, ~6,8 GB, cabe entera en una GPU moderna; contexto de 1 M). Verificado: turno de pregunta en ~0,3 s en GPU. En CPU tarda más: usa un modelo más pequeño (p. ej. un Qwen3 4B en Q4) con `AGENT_MODEL=…`. Para transcripción, `ggml-small.bin` es un buen equilibrio velocidad/calidad en CPU; si prefieres transcripción sin servidor, activa **«Voz del navegador»** en Configuración (Chrome/Edge).
+> Modelo recomendado para el agente: `qwen36-35b-distill-mxfp4_moe.gguf` (MoE 35B-A3B, ~19 GB; el lanzador lo arranca con `--jinja --reasoning-budget 0`: los modelos *thinking* se comen el presupuesto corto de `max_tokens` de la app y las preguntas llegarían vacías). Con GPU lo carga entera; en CPU usa un modelo más pequeño (p. ej. un Qwen3 4B en Q4) con `AGENT_MODEL=…`. Para transcripción, `ggml-small.bin` es un buen equilibrio velocidad/calidad en CPU; si prefieres transcripción sin servidor, activa **«Voz del navegador»** en Configuración (Chrome/Edge).
 
 #### Liberar VRAM: desactivar Ollama
 Si tienes `ollama.service` habilitado, se arranca solo en cada boot y retiene ~2 GB de VRAM en la GPU aunque no lo uses. Para pararlo ahora y evitar que vuelva a arrancar:

@@ -35,7 +35,21 @@
         "Bilingual i18n for all new copy; file:// still works with zero servers.",
         "No changes to Piper/browser providers' behavior; weights of the demo mode unchanged."
       ],
-      "status": "in_progress"
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "name": "interviewer_breadth",
+      "title": "Interviewer breadth: drill budget, broader offer topics, ASR-aware review",
+      "description": "Live-session evidence (yaba offer, 2026-10-16) showed the remote interviewer chaining 5 questions on one micro-thread: the system prompt mandates 'tied to the previous answer', offer mode collapses permitted topics to one stage label + gaps, and nothing caps follow-ups. Three fixes: (1) drill budget — positional switch instruction every 3rd turn (STAR-exempt); (2) offer labels broaden to all stage labels + gaps (remote prompt only, builtin pool untouched); (3) review gets an ASR note when the answer text came from speech-to-text so whisper mishearings are not flagged as the candidate's vocabulary errors.",
+      "acceptance": [
+        "Remote questioner: at turns 3/6/9... the prompt carries an explicit open-a-new-thread instruction; turns in between keep today's probing behavior; STAR sessions exempt.",
+        "With an offer active (non-STAR), topicLabels returns current stage (or company) + all other stage labels + gap topics; without an offer, exactly the checked generic topics (unchanged).",
+        "Where the answer came from whisper/browser STT, the review system prompt carries the transcription note; schema and cat enum {gramatica,vocabulario,concepto} unchanged; builtin fallback untouched.",
+        "Builtin question selection, bank ordering and STAR pointer mechanics unchanged; no i18n/HTML/CSS changes; file:// still works with zero servers.",
+        "Node module harness (tests/breadth_test.js) wired into scripts/check.sh as Gate 3, covering R1-R7 at prompt/schema level."
+      ],
+      "status": "done"
     }
   ]
 }

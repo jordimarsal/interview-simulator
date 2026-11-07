@@ -61,7 +61,19 @@
     const lang = (window.I18N && window.I18N.getLocale) ? window.I18N.getLocale() : "es";
     const st = stage();
     const labels = [st ? tx(st.label, lang) : a.company];
-    (a.gaps || []).forEach(function (g) { if (g && g.topic) labels.push(g.topic); });
+    /* interviewer_breadth R4: breadth — the remote "TEMAS PERMITIDOS" line
+       must not collapse to one theme. Every other stage's label joins the
+       current one (current stays first); gap topics come last. Deduped,
+       order preserved. Labels only feed the remote prompt: the literal
+       offer pool that builtin serves is untouched. */
+    (a.stages || []).forEach(function (s) {
+      if (!s || s === st) return;
+      const l = s.label ? tx(s.label, lang) : s.id;
+      if (labels.indexOf(l) === -1) labels.push(l);
+    });
+    (a.gaps || []).forEach(function (g) {
+      if (g && g.topic && labels.indexOf(g.topic) === -1) labels.push(g.topic);
+    });
     try { window.Questions.setOfferPool(poolForStage(), labels); }
     catch (e) { /* pool is an optimization: never block the session on it */ }
   }
