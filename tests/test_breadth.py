@@ -11,6 +11,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:  # pytest is optional: the standalone run below must work without it
+    import pytest
+except ImportError:  # pragma: no cover
+    pytest = None
+
 HERE = Path(__file__).parent
 JS = HERE / "breadth_test.js"
 
@@ -48,22 +53,23 @@ def _assert_markers(req: str) -> None:
         assert ("[OK]   " + marker) in p.stdout, "missing OK marker: " + marker
 
 
-def test_r1() -> None: _assert_markers("R1")
-def test_r2() -> None: _assert_markers("R2")
-def test_r3() -> None: _assert_markers("R3")
-def test_r4() -> None: _assert_markers("R4")
-def test_r5() -> None: _assert_markers("R5")
-def test_r6() -> None: _assert_markers("R6")
-def test_r7() -> None: _assert_markers("R7")
-def test_r8() -> None: _assert_markers("R8")
+def _parametrized(fn):
+    """Parametrize over the requirements when pytest is installed."""
+    if pytest is None:
+        return fn
+    return pytest.mark.parametrize("req", sorted(MARKERS))(fn)
+
+
+@_parametrized
+def test_requirement_markers(req: str) -> None:
+    _assert_markers(req)
 
 
 if __name__ == "__main__":
     failed = 0
     for name in sorted(MARKERS):
-        fn = globals()["test_" + name.lower()]
         try:
-            fn()
+            _assert_markers(name)
             print("[OK]   " + name)
         except AssertionError as e:
             failed += 1

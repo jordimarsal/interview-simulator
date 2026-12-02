@@ -28,52 +28,84 @@ PORT = int(os.environ.get("VOICESTUDIO_TTS_PORT", "8083"))
 _session = {"id": None}
 
 
-def _mcp(payload, timeout=300):
-    """One MCP Streamable-HTTP round trip. Returns (ok, data_or_error_text)."""
+def _headers():
+    """Request headers, carrying the cached MCP session when there is one."""
     hdrs = {"Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
             "X-OmniVoice-Client-Id": "verbatim"}
     if _session["id"]:
         hdrs["mcp-session-id"] = _session["id"]
-    req = urllib.request.Request(VS_URL + "/mcp/", json.dumps(payload).encode(), hdrs)
+    return hdrs
+
+
+def _mcp_post(payload, timeout):
+    """POST /mcp and return the raw body (caching the session id on the way)."""
+    req = urllib.request.Request(VS_URL + "/mcp/", json.dumps(payload).encode(), _headers())
     with urllib.request.urlopen(req, timeout=timeout) as r:
         sid = r.headers.get("mcp-session-id")
         if sid:
             _session["id"] = sid
-        raw = r.read().decode()
-    result = None
-    error = None
+        return r.read().decode()
+
+
+def _answer(message, payload_id):
+    """(result, error) for one decoded JSON-RPC message; (None, None) when it is
+    not the answer to payload_id."""
+    if message.get("id") != payload_id:
+        return None, None
+    if message.get("error"):
+        return None, str(message["error"].get("message", message["error"]))[:200]
+    return message, None
+
+
+def _sse_answer(raw, payload_id):
+    """(result, error) from the SSE framing (the backend may send several)."""
+    result = error = None
     for line in raw.splitlines():
         if line.startswith("data: "):
             try:
-                d = json.loads(line[6:])
+                message = json.loads(line[6:])
             except Exception:
                 continue
-            if d.get("id") == payload.get("id"):
-                if d.get("error"):
-                    error = str(d["error"].get("message", d["error"]))[:200]
-                else:
-                    result = d
-    if result is None and error is None:
-        # el servidor pot respondre application/json pla (sense framing SSE):
-        # el MCP Streamable HTTP ho permet per a qualsevol petició
-        try:
-            d = json.loads(raw)
-            if isinstance(d, dict) and d.get("id") == payload.get("id"):
-                if d.get("error"):
-                    error = str(d["error"].get("message", d["error"]))[:200]
-                else:
-                    result = d
-        except Exception:
-            pass
-    if result is None:
-        return False, error or "no response from VoiceStudio backend"
+            found, err = _answer(message, payload_id)
+            if found is not None:
+                result = found
+            if err is not None:
+                error = err
+    return result, error
+
+
+def _plain_answer(raw, payload_id):
+    """(result, error) when the backend answers application/json: el MCP
+    Streamable HTTP ho permet per a qualsevol petició (sense framing SSE)."""
+    try:
+        message = json.loads(raw)
+    except Exception:
+        return None, None
+    if not isinstance(message, dict):
+        return None, None
+    return _answer(message, payload_id)
+
+
+def _content(result):
+    """(ok, data_or_text) from an MCP result envelope."""
     content = (result.get("result") or {}).get("content") or []
     text = content[0].get("text", "") if content else ""
     try:
         return True, json.loads(text)
     except Exception:
         return False, text[:200]
+
+
+def _mcp(payload, timeout=300):
+    """One MCP Streamable-HTTP round trip. Returns (ok, data_or_error_text)."""
+    raw = _mcp_post(payload, timeout)
+    result, error = _sse_answer(raw, payload.get("id"))
+    if result is None and error is None:
+        result, error = _plain_answer(raw, payload.get("id"))
+    if result is None:
+        return False, error or "no response from VoiceStudio backend"
+    return _content(result)
 
 
 def _ensure_session():
@@ -99,7 +131,7 @@ def _backend_up():
 def _synthesize(text):
     """WAV/Opus bytes via MCP generate_speech. Raises RuntimeError with the reason."""
     last = ""
-    for attempt in (1, 2):  # one fresh-handshake retry (backend restarts on idle)
+    for _ in (1, 2):  # one fresh-handshake retry (backend restarts on idle)
         if not _session["id"] and not _ensure_session():
             raise RuntimeError("VoiceStudio backend is not responding")
         ok, data = _mcp({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
@@ -161,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
         except RuntimeError as e:
             self._json(503, {"error": str(e)})
             return
-        except Exception as e:  # noqa: BLE001 - proxy edge: answer, never crash
+        except Exception as e:  # proxy edge: answer, never crash
             self._json(502, {"error": str(e)[:180]})
             return
         self.send_response(200)
@@ -172,4 +204,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    # Local, loopback-bound dev server spoken to by a file:// frontend: TLS is
+    # not applicable (a self-signed cert would break the browser fetch).
+    HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()  # NOSONAR — loopback-only dev server

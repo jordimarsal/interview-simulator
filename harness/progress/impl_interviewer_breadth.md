@@ -6,14 +6,18 @@ feature: interviewer_breadth
 
 | Requirement | Test(s)                     | Implementation file(s)         | Status |
 |-------------|-----------------------------|--------------------------------|--------|
-| R1          | test_r1                     | js/agent.js (THREAD_SWITCH, turnNumber, nextQuestionRemote) | done |
-| R2          | test_r2                     | js/agent.js (same guard)       | done   |
-| R3          | test_r3                     | js/agent.js (isStar guard) + structural dispatch | done |
-| R4          | test_r4                     | js/offers.js (syncPool)        | done   |
-| R5          | test_r5                     | tests/breadth_test.js (R5; setTopics path untouched) | done |
-| R6          | test_r6                     | js/agent.js (reviewSystem/ASR_NOTE), js/app.js (fireReview)  | done |
-| R7          | test_r7                     | js/agent.js (reviewRemote, reviewBuiltin) | done |
-| R8          | test_r8                     | js/questions.js untouched (proxies in breadth_test/test_breadth) | done |
+| R1          | test_requirement_markers    | js/agent.js (THREAD_SWITCH, turnNumber, nextQuestionRemote) | done |
+| R2          | test_requirement_markers    | js/agent.js (same guard)       | done   |
+| R3          | test_requirement_markers    | js/agent.js (isStar guard) + structural dispatch | done |
+| R4          | test_requirement_markers    | js/offers.js (syncPool)        | done   |
+| R5          | test_requirement_markers    | tests/breadth_test.js (R5; setTopics path untouched) | done |
+| R6          | test_requirement_markers    | js/agent.js (reviewSystem/ASR_NOTE), js/app.js (fireReview)  | done |
+| R7          | test_requirement_markers    | js/agent.js (reviewRemote, reviewBuiltin) | done |
+| R8          | test_requirement_markers    | js/questions.js untouched (proxies in breadth_test/test_breadth) | done |
+
+`test_requirement_markers` is parametrized per requirement (`[R1]`…`[R8]` over
+`MARKERS` in `tests/test_breadth.py`); the old `test_r1`…`test_r8` one-liners
+became cases of that single test.
 
 ## Batch 1 (T1–T3) — 2026-10-16
 

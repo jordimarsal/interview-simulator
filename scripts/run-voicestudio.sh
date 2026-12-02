@@ -33,7 +33,13 @@ VS_URL="${VOICESTUDIO_URL:-http://127.0.0.1:3900}"
 # AppImage: el més nou que coincideixi (o override explícit)
 APPIMAGE="${VOICESTUDIO_APPIMAGE:-}"
 if [ -z "$APPIMAGE" ]; then
-  APPIMAGE=$(ls -t "$HOME"/Applications/VoiceStudio-*.AppImage 2>/dev/null | head -1 || true)
+  # glob + mtime compare (not `ls` parsing: filenames may carry spaces)
+  for f in "$HOME"/Applications/VoiceStudio-*.AppImage; do
+    [ -f "$f" ] || continue
+    if [ -z "$APPIMAGE" ] || [ "$f" -nt "$APPIMAGE" ]; then
+      APPIMAGE="$f"
+    fi
+  done
 fi
 
 if [ ! -f "$SERVER" ]; then

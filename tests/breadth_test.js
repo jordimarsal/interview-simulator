@@ -8,8 +8,8 @@
    Run: node tests/breadth_test.js     (exit 0 = pass)
    ========================================================================= */
 
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 
 let failures = 0;
@@ -17,13 +17,13 @@ function check(name, cond) {
   if (cond) { console.log("  [OK]   " + name); }
   else { failures++; console.log("  [FAIL] " + name); }
 }
-function includes(hay, needle, name) { check(name, String(hay || "").indexOf(needle) !== -1); }
-function excludes(hay, needle, name) { check(name, String(hay || "").indexOf(needle) === -1); }
+function includes(hay, needle, name) { check(name, String(hay || "").includes(needle)); }
+function excludes(hay, needle, name) { check(name, !String(hay || "").includes(needle)); }
 
 /* ---- globals the modules expect (file:// first-class, no frameworks) ---- */
 global.window = global;
 global.CustomEvent = function CustomEvent(type, opts) {
-  this.type = type; this.detail = opts && opts.detail;
+  this.type = type; this.detail = opts?.detail;
 };
 global.document = {
   dispatchEvent: function () {},
@@ -34,7 +34,7 @@ let failFetchOnce = false;    // make the first chat call throw (STAR fall-throu
 global.fetch = async function (url, opts) {
   if (failFetchOnce) { failFetchOnce = false; throw new Error("stub: remote down"); }
   lastBody = JSON.parse(opts.body);
-  const isJsonCall = opts.body.indexOf("json_object") !== -1;   // review/eval/coach calls
+  const isJsonCall = opts.body.includes("json_object");   // review/eval/coach calls
   const content = isJsonCall
     ? JSON.stringify({ errors: [{ cat: "vocabulario", text: "stub vocab note" }], good: ["stub good point"] })
     : "Stub question about the permitted topics?";
@@ -77,8 +77,8 @@ const SWITCH_ES = "Presupuesto de sondeo agotado";
 function historyWith(agentTurns) {
   const h = [];
   for (let i = 0; i < agentTurns; i++) {
-    h.push({ role: "agent", text: "Question " + (i + 1) + "?" });
-    h.push({ role: "user", text: "Answer " + (i + 1) + "." });
+    h.push({ role: "agent", text: "Question " + (i + 1) + "?" },
+           { role: "user", text: "Answer " + (i + 1) + "." });
   }
   return h;
 }
@@ -165,11 +165,11 @@ console.log("R1 drill-budget switch instruction");
   let labels = Questions.topicLabels("en");            // no stage selected
   check("no stage: current slot is the company", labels[0] === "FixtureCorp");
   check("no stage: all three stage labels present",
-        labels.indexOf("System design") !== -1 &&
-        labels.indexOf("Coding") !== -1 &&
-        labels.indexOf("Values") !== -1);
+        labels.includes("System design") &&
+        labels.includes("Coding") &&
+        labels.includes("Values"));
   check("no stage: gap topics appended",
-        labels.indexOf("Celery") !== -1 && labels.indexOf("Docker") !== -1);
+        labels.includes("Celery") && labels.includes("Docker"));
   check("no stage: stages before gaps",
         labels.indexOf("Values") < labels.indexOf("Celery"));
 
@@ -177,7 +177,7 @@ console.log("R1 drill-budget switch instruction");
   labels = Questions.topicLabels("en");
   check("stage selected: current stage first", labels[0] === "System design");
   check("stage selected: other stages still present",
-        labels.indexOf("Coding") !== -1 && labels.indexOf("Values") !== -1);
+        labels.includes("Coding") && labels.includes("Values"));
   check("stage selected: no duplicates", new Set(labels).size === labels.length);
 
   /* R4 remote effect: the broadened labels reach the question prompt */
@@ -193,7 +193,7 @@ console.log("R1 drill-budget switch instruction");
      R5 — no offer: labels are exactly the checked generic topics
      ========================================================================= */
   console.log("R5 no-offer labels identity");
-  const backendTopic = Questions.TOPICS.filter(function (t) { return t.id === "backend"; })[0];
+  const backendTopic = Questions.TOPICS.find(function (t) { return t.id === "backend"; });
   Questions.setTopics(["backend"]);
   labels = Questions.topicLabels("en");
   check("R5: checked-topic-only list", labels.length === 1 && labels[0] === backendTopic.en);
@@ -221,18 +221,18 @@ console.log("R1 drill-budget switch instruction");
      R7 — review schema + cat enum stable, both paths
      ========================================================================= */
   console.log("R7 review schema stability");
-  const CATS = ["gramatica", "vocabulario", "concepto"];
+  const CATS = new Set(["gramatica", "vocabulario", "concepto"]);
   const remote = await Agent.reviewAnswer("Q?", "Some answer.", "whisper");
   check("R7 remote: errors/good arrays",
         remote && Array.isArray(remote.errors) && Array.isArray(remote.good));
   check("R7 remote: cat within enum",
-        remote.errors.every(function (e) { return CATS.indexOf(e.cat) !== -1; }));
+        remote.errors.every(function (e) { return CATS.has(e.cat); }));
   Agent.mode = "builtin";
   const builtin = await Agent.reviewAnswer("Q?", "Um, so basically I think basically yes basically.");
   check("R7 builtin: fallback shape intact",
         builtin && Array.isArray(builtin.errors) && Array.isArray(builtin.good));
   check("R7 builtin: cats within enum",
-        builtin.errors.every(function (e) { return CATS.indexOf(e.cat) !== -1; }));
+        builtin.errors.every(function (e) { return CATS.has(e.cat); }));
   Agent.mode = "remote";
 
   /* =========================================================================
@@ -250,6 +250,6 @@ console.log("R1 drill-budget switch instruction");
     "\n" + failures + " assertion(s) FAILED.");
   process.exit(failures === 0 ? 0 : 1);
 })().catch(function (e) {
-  console.error("[FATAL] " + (e && e.stack || e));
+  console.error("[FATAL] " + (e?.stack || e));
   process.exit(1);
 });
